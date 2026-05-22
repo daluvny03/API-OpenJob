@@ -1,5 +1,5 @@
 // messaging/handlers/applicationHandler.js
-import pool from '../../config/database.js';
+import pool from '../../config/db.js';
 import { sendMail } from '../../email/mailer.js';
 import { applicationNotificationTemplate } from '../../email/templates/applicationNotification.js';
 
