@@ -42,30 +42,32 @@ export const getAllApplications = async (req, res) => {
 
 export const getApplicationById = async (req, res) => {
   try {
-    const application = await applicationService.getApplicationById(
-      req.params.id
-    );
-
+    const { applications, fromCache } = await applicationService.getApplicationById(req.params.id);
+      res.setHeader('X-Data-Source', 'database')
+      if(fromCache){
+        res.setHeader('X-Data-Source', 'cache')
+      }
     res.status(200).json({
       status: 'success',
       message: 'Application retrieved successfully',
-      data: application,
+      data: applications,
     });
   } catch (err) {
     res.status(err.statusCode || 404).json({
       status: 'success',
       message: err.message,
-      data: {application: []}
+      data: {applications: []}
     });
   }
 };
 
 export const getApplicationsByUser = async (req, res) => {
   try {
-    const applications = await applicationService.getApplicationsByUser(
-      req.params.userId
-    );
-
+    const { applications, fromCache } = await applicationService.getApplicationsByUser(req.params.userId);
+      res.setHeader('X-Data-Source', 'database')
+      if(fromCache){
+        res.setHeader('X-Data-Source', 'cache')
+      }
     res.status(200).json({
       status: 'success',
       message: 'Applications by user retrieved successfully',
@@ -82,20 +84,21 @@ export const getApplicationsByUser = async (req, res) => {
 
 export const getApplicationsByJob = async (req, res) => {
   try {
-    const applications = await applicationService.getApplicationsByJob(
-      req.params.jobId
-    );
-
+    const { data, fromCache } = await applicationService.getApplicationsByJob(req.params.jobId);
+      res.setHeader('X-Data-Source', 'database')
+      if(fromCache){
+        res.setHeader('X-Data-Source', 'cache')
+      }
     res.status(200).json({
       status: 'success',
       message: 'Applications by job retrieved successfully',
-      data: { applications },
+      data: { data },
     });
   } catch (err) {
     res.status(err.statusCode || 404).json({
       status: 'success',
       message: err.message,
-      data: {applications: []}
+      data: {data: []}
     });
   }
 };

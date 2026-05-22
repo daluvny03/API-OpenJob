@@ -16,7 +16,7 @@ const fileFilter = (req, file, cb) => {
   if (allowed.includes(ext)) {
     cb(null, true);
   } else {
-    cb(new AppError('Only PDF, DOC, DOCX files are allowed', 400), false);
+    cb(new AppError('File is required and only PDF, DOC, DOCX files are allowed', 400), false);
   }
 };
 

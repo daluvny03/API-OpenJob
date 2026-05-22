@@ -20,8 +20,11 @@ export const register = async (req, res) => {
 
 export const getUserById = async (req, res) => {
   try {
-    const user = await userService.getUserById(req.params.id);
-
+    const { user, fromCache } = await userService.getUserById(req.params.id);
+    res.setHeader('X-Data-Source', 'database')
+    if (fromCache) {
+      res.setHeader('X-Data-Source', 'cache');
+    }
     res.status(200).json({
       status: 'success',
       message: 'User retrieved successfully',

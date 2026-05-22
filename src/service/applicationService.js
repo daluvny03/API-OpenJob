@@ -1,6 +1,8 @@
 import { nanoid } from 'nanoid';
 import pool from '../config/db.js';
 import { AppError } from '../middleware/errorMiddleware.js';
+import { getCache, setCache, deleteCache } from '../utils/cache.js';
+import { publishApplicationCreated } from '../messaging/producer.js';
 
 const APPLICATION_SELECT = `
   SELECT
@@ -39,7 +41,7 @@ export const createApplication = async ({ job_id }, userId, status) => {
   );
 
   if (duplicate.rows.length) {
-    throw new AppError('You have already applied for this job', 409);
+    throw new AppError('You have already applied for this job', 400);
   }
   const id = `app_${nanoid(10)}`;
   const result = await pool.query(
@@ -47,6 +49,13 @@ export const createApplication = async ({ job_id }, userId, status) => {
      VALUES ($1, $2, $3, $4)
      RETURNING id, user_id, job_id, status, created_at`,
     [id, userId, job_id, status || 'pending']
+  );
+
+  await publishApplicationCreated(result.rows[0].id);
+
+  await deleteCache(
+    `applications:user:${userId}`,
+    `applications:job:${job_id}`
   );
 
   return result.rows[0];
@@ -62,6 +71,11 @@ export const getAllApplications = async () => {
 };
 
 export const getApplicationById = async (id) => {
+  const cacheKey = `applications:${id}`;
+  const cached = await getCache(cacheKey);
+  if(cached){
+    return {applications:cached, fromCache:true}
+  }
   const result = await pool.query(
     `${APPLICATION_SELECT}
      WHERE a.id = $1`,
@@ -72,10 +86,17 @@ export const getApplicationById = async (id) => {
     throw new AppError('Application not found', 404);
   }
 
-  return result.rows[0];
+  const data = result.rows[0];
+  await setCache(cacheKey, data);
+  return {applications:data, fromCache:false}
 };
 
 export const getApplicationsByUser = async (userId) => {
+  const cacheKey = `applications:user:${userId}`;
+  const cached = await getCache(cacheKey);
+  if (cached) {
+    return { applications: cached, fromCache: true };
+  }
   const user = await pool.query(
     'SELECT id FROM users WHERE id = $1',
     [userId]
@@ -91,11 +112,17 @@ export const getApplicationsByUser = async (userId) => {
      ORDER BY a.created_at DESC`,
     [userId]
   );
-
-  return result.rows;
+  const data = result.rows;
+  await setCache(cacheKey, data)
+  return { applications: data, fromCache: false };
 };
 
 export const getApplicationsByJob = async (jobId) => {
+  const cacheKey = `applications:job:${jobId}`;
+  const cached = await getCache(cacheKey);
+  if (cached) {
+    return { data: cached, fromCache: true };
+  }
   const job = await pool.query(
     'SELECT id FROM jobs WHERE id = $1',
     [jobId]
@@ -111,8 +138,9 @@ export const getApplicationsByJob = async (jobId) => {
      ORDER BY a.created_at DESC`,
     [jobId]
   );
-
-  return result.rows;
+  const data = result.rows[0];
+  await setCache(cacheKey, data)
+  return { data: data, fromCache: false };
 };
 
 export const updateApplication = async (id, { status }, userId) => {
@@ -136,6 +164,11 @@ export const updateApplication = async (id, { status }, userId) => {
      RETURNING id, user_id, job_id, status, created_at`,
     [status, id]
   );
+
+  await deleteCache(
+    `applications:user:${userId}`,
+    `application:${id}`
+  ); 
 
   return result.rows[0];
 };

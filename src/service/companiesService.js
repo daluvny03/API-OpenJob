@@ -1,6 +1,7 @@
 import pool from '../config/db.js';
 import { nanoid } from 'nanoid';
 import { AppError } from '../middleware/errorMiddleware.js';
+import { deleteCache, getCache, setCache } from '../utils/cache.js';
 
 export const createCompany = async ({ name, description, location }, userId) => {
   const id = `company-${nanoid(16)}`;
@@ -25,6 +26,11 @@ export const getAllCompanies = async () => {
 };
 
 export const getCompanyById = async (id) => {
+  const cacheKey = `companies:${id}`;
+    const cached = await getCache(cacheKey);
+    if (cached) {
+      return { company: cached, fromCache: true };
+    }
   const result = await pool.query(
     'SELECT * FROM companies WHERE id = $1',
     [id]
@@ -34,7 +40,9 @@ export const getCompanyById = async (id) => {
     throw new AppError('Company not found', 404);
   }
 
-  return result.rows[0];
+  const company = result.rows[0];
+  await setCache(cacheKey, company);
+  return { company:company, fromCache: false };
 };
 
 export const updateCompany = async (id, { name, description, location }) => {
@@ -48,6 +56,8 @@ export const updateCompany = async (id, { name, description, location }) => {
      RETURNING *`,
     [name, description, location, id]
   );
+
+  await deleteCache(`companies:${id}`);
 
   if (!result.rowCount) {
     throw new AppError('Company not found', 404);
@@ -63,6 +73,8 @@ export const deleteCompany = async (id) => {
      RETURNING id`,
     [id]
   );
+
+  await deleteCache(`companies:${id}`);
 
   if (!result.rowCount) {
     throw new AppError('Company not found', 404);

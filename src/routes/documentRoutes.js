@@ -7,7 +7,7 @@ const router = Router();
 
 router.get('/', documentController.getAllDocuments);
 router.get('/:id', documentController.getDocumentById);
-
+router.get('/:id/download', authMiddleware, documentController.downloadDocument);
 router.post(
   '/',
   authMiddleware,
@@ -20,5 +20,4 @@ router.delete(
   authMiddleware,
   documentController.deleteDocument
 );
-
 export default router;

@@ -1,6 +1,7 @@
 import pool from '../config/db.js';
 import { nanoid } from 'nanoid';
 import { AppError } from '../middleware/errorMiddleware.js';
+import { getCache, setCache } from '../utils/cache.js';
 
 const BOOKMARK_SELECT = `
   SELECT
@@ -100,11 +101,18 @@ export const deleteBookmark = async (jobId, userId) => {
   );
 };
 
-export const getAllBookmarks = async () => {
+export const getAllBookmarks = async (userId) => {
+  const cacheKey = `bookmark:${userId}`
+  const cached = await getCache(cacheKey);
+  if(cached){
+    return {data:cached, fromCache:true}
+  }
   const result = await pool.query(
     `${BOOKMARK_SELECT}
-     ORDER BY b.created_at DESC`
+    WHERE b.user_id=$1
+     ORDER BY b.created_at DESC`,[userId]
   );
-
-  return result.rows;
+  const data = result.rows[0];
+  setCache(cacheKey, data);
+  return {data: data, fromCache:false}
 };

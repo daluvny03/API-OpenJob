@@ -6,12 +6,13 @@ import { AppError } from '../middleware/errorMiddleware.js';
 export const getAllDocuments = async () => {
   const result = await pool.query(
     `SELECT
-       d.id,
+       d.documentid,
        d.filename,
        d.filepath,
        d.created_at,
+       d.size,
        u.id       AS user_id,
-       u.fullname AS user_fullname,
+       u.name AS user_fullname,
        u.email    AS user_email
      FROM documents d
      JOIN users u ON d.user_id = u.id
@@ -24,16 +25,16 @@ export const getAllDocuments = async () => {
 export const getDocumentById = async (id) => {
   const result = await pool.query(
     `SELECT
-       d.id,
+       d.documentid,
        d.filename,
        d.filepath,
        d.created_at,
        u.id       AS user_id,
-       u.fullname AS user_fullname,
+       u.name AS user_fullname,
        u.email    AS user_email
      FROM documents d
      JOIN users u ON d.user_id = u.id
-     WHERE d.id = $1`,
+     WHERE d.documentid = $1`,
     [id]
   );
 
@@ -44,18 +45,41 @@ export const getDocumentById = async (id) => {
   return result.rows[0];
 };
 
+export const resolveDocumentPath = (storedPath) => {
+  const safeName = path.basename(storedPath);
+
+  const uploadDir = path.resolve('uploads');
+  const fullPath = path.join(uploadDir, safeName);
+
+  if (!fullPath.startsWith(uploadDir)) {
+    throw new AppError('Invalid file path', 400);
+  }
+
+  if (!fs.existsSync(fullPath)) {
+    throw new AppError('File not found on server', 404);
+  }
+  return fullPath;
+};
+
 export const uploadDocument = async (file, userId) => {
   if (!file) {
-    throw new AppError('No file uploaded', 400);
+    throw new AppError('File is required', 400);
   }
 
   const { originalname, path: filepath } = file;
+  const size = file.size || 0;
 
+  if (size > 5 * 1024 * 1024) {
+    try {
+      fs.unlinkSync(path.resolve(filepath));
+    } catch (_) {} 
+  }
+  const id = `doc_${Date.now()}_${Math.round(Math.random() * 1e9)}`;
   const result = await pool.query(
-    `INSERT INTO documents (user_id, filename, filepath)
-     VALUES ($1, $2, $3)
-     RETURNING id, user_id, filename, filepath, created_at`,
-    [userId, originalname, filepath]
+    `INSERT INTO documents (documentId, user_id, filename, filepath, size)
+     VALUES ($1, $2, $3, $4, $5)
+     RETURNING documentId, user_id, filename, filepath, created_at, size`,
+    [id, userId, originalname, filepath, size]
   );
 
   return result.rows[0];
@@ -63,7 +87,7 @@ export const uploadDocument = async (file, userId) => {
 
 export const deleteDocument = async (id, userId) => {
   const existing = await pool.query(
-    'SELECT id, user_id, filepath FROM documents WHERE id = $1',
+    'SELECT documentid, user_id, filepath FROM documents WHERE documentid = $1',
     [id]
   );
 
@@ -83,5 +107,5 @@ export const deleteDocument = async (id, userId) => {
     console.warn(`[WARN] File not found on disk: ${filepath}`);
   }
 
-  await pool.query('DELETE FROM documents WHERE id = $1', [id]);
+  await pool.query('DELETE FROM documents WHERE documentid = $1', [id]);
 };

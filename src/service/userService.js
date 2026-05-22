@@ -2,6 +2,7 @@ import bcrypt from 'bcrypt';
 import { nanoid } from 'nanoid';
 import pool from '../config/db.js';
 import { AppError } from '../middleware/errorMiddleware.js';
+import { getCache, setCache } from '../utils/cache.js';
 
 export const register = async ({ name, email, password, role }) => {
   const existing = await pool.query(
@@ -27,18 +28,24 @@ export const register = async ({ name, email, password, role }) => {
 };
 
 export const getUserById = async (id) => {
+  const cacheKey = `user:${id}`;
+  const cached = await getCache(cacheKey);
+  if (cached) {
+    return { user: cached, fromCache: true };
+  }
   const result = await pool.query(
     `SELECT id, name, email, role, created_at
      FROM users
      WHERE id = $1`,
     [id]
   );
+  const user = result.rows[0];
 
   if (!result.rows.length) {
     throw new AppError('User not found', 404);
   }
-
-  return result.rows[0];
+  await setCache(cacheKey, user);
+  return { user:user, fromCache: false };
 };
 
 export const getProfile = async (userId) => {

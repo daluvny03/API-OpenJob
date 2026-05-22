@@ -16,7 +16,8 @@ const authMiddleware = (req, res, next) => {
       throw new AppError('Invalid token payload', 401);
     }
 
-    req.user = decoded; 
+    req.user = decoded;
+
     next();
   } catch (err) {
     next(err);

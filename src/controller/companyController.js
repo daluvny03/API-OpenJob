@@ -20,8 +20,13 @@ export const getAllCompanies = async (req, res) => {
 
 export const getCompanyById = async (req, res) => {
   try {
-    const company = await companyService.getCompanyById(req.params.id);
-
+    console.log('padahal ini kenapa bisa user not defined anjeng')
+    console.log('apa karena ini : ', req.params.id)
+    const { company, fromCache } = await companyService.getCompanyById(req.params.id);
+    res.setHeader('X-Data-Source', 'database')
+    if(fromCache){
+      res.setHeader('X-Data-Source', 'cache')
+    }
     res.status(200).json({
       status: 'success',
       message: 'Company retrieved successfully',
