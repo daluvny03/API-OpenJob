@@ -4,7 +4,7 @@ import { AppError } from '../middleware/errorMiddleware.js';
 
 export const getAllCategories = async () => {
   const result = await pool.query(
-    `SELECT id, name, created_at
+    `SELECT id, name, deskripsi, created_at
      FROM categories
      ORDER BY name ASC`
   );

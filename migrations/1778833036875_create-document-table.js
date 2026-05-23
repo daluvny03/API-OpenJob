@@ -1,6 +1,6 @@
 export const up = (pgm) => {
   pgm.createTable('documents', {
-    id: {
+    documentid: {
       type: 'VARCHAR(50)',
       primaryKey: true,
     },
@@ -15,6 +15,10 @@ export const up = (pgm) => {
     },
     filepath: {
       type: 'TEXT',
+      notNull: true,
+    },
+    size: {
+      type: 'INTEGER',
       notNull: true,
     },
     created_at: {

@@ -4,7 +4,15 @@ let connection = null;
 let channel = null;
 
 export const connectRabbitMQ = async () => {
-    const RABBITMQ_URL = `amqp://${process.env.RABBITMQ_USER}:${process.env.RABBITMQ_PASSWORD}@${process.env.RABBITMQ_HOST}:${process.env.RABBITMQ_PORT}`;
+const user = encodeURIComponent(process.env.RABBITMQ_USER || '');
+  const pass = encodeURIComponent(process.env.RABBITMQ_PASSWORD || '');
+  const host = process.env.RABBITMQ_HOST;
+  const port = process.env.RABBITMQ_PORT;
+
+  const RABBITMQ_URL = `amqp://${user}:${pass}@${host}:${port}`;
+
+  console.log('[RabbitMQ] Using URL (host/port only):', { host, port, user: process.env.RABBITMQ_USER });
+
   if (connection && channel) return channel;
 
   try {

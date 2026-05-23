@@ -9,6 +9,9 @@ export const up = (pgm) => {
       notNull: true,
       unique: true,
     },
+    deskripsi: {
+      type: 'TEXT',
+    },
     created_at: {
       type: 'TIMESTAMP',
       default: pgm.func('current_timestamp'),

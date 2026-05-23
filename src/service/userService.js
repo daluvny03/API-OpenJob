@@ -67,12 +67,19 @@ export const getProfileApplications = async (userId) => {
   const result = await pool.query(
     `SELECT
        a.id,
+       a.user_id,
        a.status,
        a.created_at,
+      j.description,
+      j.experience_level,
+      j.location_type,
+      j.status,
        j.id          AS job_id,
        j.title       AS job_title,
-       j.salary      AS job_salary,
+       j.salary_max      AS job_salary_max,
+       j.salary_min  AS job_salary_min,
        c.id          AS company_id,
+       c.description AS company_description,
        c.name        AS company_name,
        c.location    AS company_location
      FROM applications a

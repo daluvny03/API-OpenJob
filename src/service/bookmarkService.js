@@ -7,15 +7,22 @@ const BOOKMARK_SELECT = `
   SELECT
     b.id,
     b.created_at,
-    u.id          AS user_id,
-    u.name    AS user_fullname,
-    j.id          AS job_id,
-    j.title       AS job_title,
-    j.salary_min      AS job_salary_min,
-    j.salary_max      AS job_salary_max,
-    c.id          AS company_id,
-    c.name        AS company_name,
-    c.location    AS company_location
+    u.id                  AS user_id,
+    u.name                AS user_fullname,
+    u.email               AS user_email,
+    j.id                  AS job_id,
+    j.title               AS job_title,
+    j.description         AS job_description,
+    j.job_type            AS job_type,
+    j.experience_level    AS job_experience_level,
+    j.location_type       AS job_location_type,
+    j.location_city       AS job_location_city,
+    j.salary_min          AS job_salary_min,
+    j.salary_max          AS job_salary_max,
+    j.status              AS job_status,
+    c.id                  AS company_id,
+    c.name                AS company_name,
+    c.location            AS company_location
   FROM bookmarks b
   JOIN users u     ON b.user_id = u.id
   JOIN jobs j      ON b.job_id = j.id
@@ -105,14 +112,14 @@ export const getAllBookmarks = async (userId) => {
   const cacheKey = `bookmark:${userId}`
   const cached = await getCache(cacheKey);
   if(cached){
-    return {data:cached, fromCache:true}
+    return {bookmarks:cached, fromCache:true}
   }
   const result = await pool.query(
     `${BOOKMARK_SELECT}
     WHERE b.user_id=$1
      ORDER BY b.created_at DESC`,[userId]
   );
-  const data = result.rows[0];
+  const data = result.rows;
   setCache(cacheKey, data);
-  return {data: data, fromCache:false}
+  return {bookmarks: data, fromCache:false}
 };

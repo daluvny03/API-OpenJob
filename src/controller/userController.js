@@ -64,7 +64,7 @@ export const getProfileApplications = async (req, res) => {
     res.status(200).json({
       status: 'success',
       message: 'Profile applications retrieved successfully',
-      data: applications,
+      data: {applications},
     });
   } catch (err) {
     res.status(err.statusCode || 400).json({

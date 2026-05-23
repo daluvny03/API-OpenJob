@@ -65,7 +65,7 @@ export const deleteBookmark = async (req, res) => {
 
 export const getAllBookmarks = async (req, res) => {
   try {
-    const { data, fromCache } = await bookmarkService.getAllBookmarks(req.user.id);
+    const { bookmarks, fromCache } = await bookmarkService.getAllBookmarks(req.user.id);
       res.setHeader('X-Data-Source', 'database')
       if(fromCache){
         res.setHeader('X-Data-Source', 'cache')
@@ -73,7 +73,7 @@ export const getAllBookmarks = async (req, res) => {
     res.status(200).json({
       status: 'success',
       message: 'Bookmarks retrieved successfully',
-      data: { data },
+      data: { bookmarks },
     });
   } catch (err) {
     res.status(err.statusCode || 400).json({

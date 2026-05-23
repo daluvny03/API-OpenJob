@@ -121,7 +121,7 @@ export const getApplicationsByJob = async (jobId) => {
   const cacheKey = `applications:job:${jobId}`;
   const cached = await getCache(cacheKey);
   if (cached) {
-    return { data: cached, fromCache: true };
+    return { applications: cached, fromCache: true };
   }
   const job = await pool.query(
     'SELECT id FROM jobs WHERE id = $1',
@@ -138,9 +138,9 @@ export const getApplicationsByJob = async (jobId) => {
      ORDER BY a.created_at DESC`,
     [jobId]
   );
-  const data = result.rows[0];
+  const data = result.rows;
   await setCache(cacheKey, data)
-  return { data: data, fromCache: false };
+  return { applications: data, fromCache: false };
 };
 
 export const updateApplication = async (id, { status }, userId) => {
@@ -166,11 +166,11 @@ export const updateApplication = async (id, { status }, userId) => {
   );
 
   await deleteCache(
-    `applications:user:${userId}`,
+    `applications:${userId}`,
     `application:${id}`
   ); 
 
-  return result.rows[0];
+  return result.rows;
 };
 
 export const deleteApplication = async (id, userId) => {
@@ -188,4 +188,8 @@ export const deleteApplication = async (id, userId) => {
   }
 
   await pool.query('DELETE FROM applications WHERE id = $1', [id]);
+  await deleteCache(
+    `applications:user:${userId}`,
+    `application:${id}`
+    );
 };
